@@ -43,7 +43,7 @@ The app also supports direct messages, groups, replies, attachments, typing indi
 
 ## Run the checks
 
-The [message tests](tests/test_chat.py) open temporary SQLite databases to check retries after restart, distinct sends with identical text and rejection of empty messages. Run from the repository root with Python 3.11 or later.
+The [HTTP tests](tests/test_http.py) run two loopback servers with the same temporary SQLite database. A guest joins with an invitation, sends a message twice and reads the host’s reply. A second test checks invitation replacement. The [storage tests](tests/test_chat.py) also cover retries after restart. Run from the repository root with Python 3.11 or later.
 
 ```sh
 python -m unittest discover -s tests -v
