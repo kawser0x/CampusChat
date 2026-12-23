@@ -1,18 +1,50 @@
-# Campus Chat
+# CampusChat
 
-Campus Chat is a browser-based Computer Networking project. A Python server on a Windows laptop lets participants send and receive messages on the same Wi-Fi network or mobile hotspot. The app also runs on localhost for demonstrations without Wi-Fi.
+[Interactive simulation](https://portfolio-k-five.vercel.app/projects/campuschat) · [বাংলা ডেমো গাইড](DEMO_BANGLA.md) · [Server](server.py) · [Browser client](static/app.js)
 
-## Run on Windows
+One laptop hosts a chat room for classmates on the same Wi-Fi network or mobile hotspot. Guests join from a browser with a ten-minute invitation link or QR code. The linked simulation uses sample messages. Run the server below to exchange messages between devices.
 
-1. Install Python 3.11 or later if it is missing.
-2. Double-click **Start Campus Chat.cmd**. Leave the server window open during the chat.
-3. Open the host page at `http://127.0.0.1:8787/` and choose **Invite & QR**.
-4. Use **Copy link** or the QR code to join from a phone on the same network. For a second browser on the host laptop, use **Copy localhost link** when available. In localhost-only mode, **Copy link** provides the local invite.
+[![Checks](https://github.com/kawser0x/CampusChat/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/kawser0x/CampusChat/actions/workflows/checks.yml)
 
-See the [Bangla demonstration guide](DEMO_BANGLA.md) for the full walkthrough.
+## Try it in two browser windows
 
-## How messages travel
+On Windows with Python 3.11 or newer, run the following command from the repository root. The QR encoder is included under [vendor](vendor/).
 
-The sender's browser submits an HTTP POST request over TCP. The server checks access and saves the message in SQLite. The receiver's browser gets an update via Server-Sent Events and fetches the conversation with HTTP GET. The default TCP port is `8787`.
+```sh
+python server.py --local --open
+```
 
-The app supports direct messages, groups, host-only announcements, pinned posts, message receipts, replies, editing, deletion, typing indicators, and image or PDF attachments. Guests join through a ten-minute invite. Use a trusted local network because HTTP traffic is unencrypted.
+1. On the host page at [127.0.0.1:8787](http://127.0.0.1:8787/), choose **Invite & QR**.
+2. Copy the local invite into a second browser and join with a display name.
+3. Send a message in **General**. Refresh the other window and check that the message is still there.
+
+For a phone demo, double-click **Start Campus Chat.cmd** on the laptop, leave the terminal running and scan the host's QR code from a phone on the same network. Use a trusted network and sample data. Traffic travels over unencrypted HTTP. The server uses TCP port 8787 and stores its SQLite file under `%LOCALAPPDATA%\CampusChatTCP` by default. Use `--data-dir` to choose another directory.
+
+## How a message reaches another device
+
+I built the Python server and JavaScript client. The server keeps the conversation in SQLite, while Server-Sent Events tell browsers when to fetch changes. That lets a browser reload the conversation after a connection drops.
+
+```mermaid
+sequenceDiagram
+  participant A as Sender
+  participant S as Python host
+  participant DB as SQLite
+  participant B as Recipient
+  A->>S: POST message and request ID
+  S->>DB: Check for a previous send and save
+  S-->>B: Notify via Server-Sent Events
+  B->>S: GET conversation
+  S-->>B: Return saved messages
+```
+
+**Retrying a send.** Two classmates may deliberately send the same text twice. Comparing message bodies would lose the second message. The server checks the sender and request ID instead. Replaying the same ID in the same room returns the saved message ID, even after a restart.
+
+The app also supports direct messages, groups, replies, attachments, typing indicators, receipts and host announcements.
+
+## Run the checks
+
+The [message tests](tests/test_chat.py) open temporary SQLite databases to check retries after restart, distinct sends with identical text and rejection of empty messages. Run from the repository root with Python 3.11 or later.
+
+```sh
+python -m unittest discover -s tests -v
+```
